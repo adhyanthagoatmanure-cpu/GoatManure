@@ -3,11 +3,13 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import baseAuthConfig from "@/lib/auth.config";
 import { ADMIN_PHONE, isConfiguredAdminEmail, roleForIdentity } from "@/lib/admin-identity";
 import { consumeWhatsAppOtpLoginTicket } from "@/server/auth/whatsapp-otp";
+import { resolveMobileSession } from "@/server/mobile/session";
 
 const hasGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 const hasFacebook = Boolean(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET);
@@ -167,7 +169,7 @@ const authConfig: NextAuthConfig = {
       }
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: "CUSTOMER" | "ADMIN" }).role ?? "CUSTOMER";
@@ -224,4 +226,15 @@ const authConfig: NextAuthConfig = {
 
 export const oauthProvidersAvailable = { google: hasGoogle, facebook: hasFacebook };
 
-export const { handlers, auth } = NextAuth(authConfig);
+const { handlers, auth: authJsAuth } = NextAuth(authConfig);
+
+export { handlers };
+
+export async function auth() {
+  const authorization = (await headers()).get("authorization");
+  if (authorization?.match(/^Bearer(?:\s|$)/i)) {
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
+    return bearer ? resolveMobileSession(bearer) : null;
+  }
+  return authJsAuth();
+}

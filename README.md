@@ -40,6 +40,7 @@ integration that activates the moment you add real credentials to `.env`:
 |---|---|---|
 | Google login | `GOOGLE_CLIENT_ID/SECRET` | Button is hidden |
 | Facebook login | `FACEBOOK_CLIENT_ID/SECRET` | Button is hidden |
+| Mobile Google/Facebook/Apple login | `MOBILE_GOOGLE_CLIENT_IDS` (or `GOOGLE_CLIENT_ID`), `FACEBOOK_CLIENT_ID/CLIENT_SECRET`, `APPLE_CLIENT_ID` | Provider login returns unavailable until configured |
 | Online payment (PayU India) | `PAYU_MERCHANT_KEY`, `PAYU_MERCHANT_SALT`, `PAYU_ENV` | Checkout reports that PayU is not configured; Cash on Delivery remains available |
 | Transactional email (order confirmation, password reset) | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | Emails are logged to the server console instead of sent |
 | Admin order alerts (email + WhatsApp) | `ADMIN_NOTIFICATION_EMAIL`, Brevo variables above, `WHATSAPP_*` | Order creation still succeeds; missing channels are logged to the server console |
@@ -48,6 +49,19 @@ integration that activates the moment you add real credentials to `.env`:
 See `.env.example` for the full list and where to get each credential.
 Run `npm run email:verify` in the deployed server environment to verify the
 Brevo API key without sending an email.
+
+## Mobile API
+
+The additive mobile API is available under `/api/mobile`. Public endpoints
+provide app configuration, home content, products, categories, blog posts, and
+testimonials. Authentication endpoints support e-mail/password login,
+WhatsApp OTP ticket exchange, verified Google/Facebook/Apple sign-in, session
+checks, and refresh. Authenticated requests send
+`Authorization: Bearer <token>`; mobile bearer tokens are Auth.js encrypted
+tokens valid for 30 days and are rechecked against the current customer account
+status on each request. Customer order and PayU payment-intent reads are scoped
+to that account. Responses use `{ "data": ... }` on success and a top-level
+`error`/`code` on failure.
 
 ## PayU India Hosted Checkout
 
